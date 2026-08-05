@@ -1,0 +1,1 @@
+df.write.partitionBy("date").parquet(path)
