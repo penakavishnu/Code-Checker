@@ -1,1 +1,0 @@
-df.repartition(500)

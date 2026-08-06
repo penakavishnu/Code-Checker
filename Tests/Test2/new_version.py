@@ -1,1 +1,0 @@
-data = df.limit(100).collect()
