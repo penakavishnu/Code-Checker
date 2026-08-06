@@ -3,44 +3,34 @@ import json
 from openai import OpenAI
 
 
+# API key is now read from the environment -- never hardcode it in source.
+# Set it before running, e.g.:
+#   export OPENAI_API_KEY="your-key-here"      (macOS/Linux)
+#   setx OPENAI_API_KEY "your-key-here"        (Windows)
 client = OpenAI(
-    api_key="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"
+    api_key=os.environ["OPENAI_API_KEY"]
 )
 
 
 SYSTEM_PROMPT = """
-You are a Senior AWS Data Engineer.
+You are a Senior AWS Data Engineer reviewing code changes.
 
-Compare two versions of PySpark code changes.
+Input: a JSON object with one or more files, each having file, language,
+and diff (a git unified diff -- '+' added, '-' removed, other lines are
+context). If a file is marked new, review it on its own merits.
 
-Your goal is to determine which version is more efficient.
+For each file, judge which version is more efficient or lower-risk. Infer
+the relevant dimension yourself from the diff (performance, Spark shuffle,
+memory, Glue cost, data correctness, security, etc.) -- do not apply a
+fixed checklist to every change.
 
-Analyze:
-- Spark performance
-- Shuffle impact
-- Memory usage
-- AWS Glue execution cost
-- Data correctness impact
-
-Return:
+Return per file, as concise bullet points:
+File:
 Change:
-What changed between the two versions.
-
-Better Version:
-Old / New / Cannot determine
-
+Better Version: Old / New / Cannot determine / Tradeoff
 Reason:
-Why one version is more efficient
-
-Risk:
-Low / Medium / High
-
+Risk: Low / Medium / High
 Recommendation:
-Action to take
-
-Keep the response concise.
-Limit response to 150 words.
-Use bullet points.
 """
 
 

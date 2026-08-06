@@ -1,157 +1,79 @@
-import ast
 import json
+import os
+
+from git_helper import get_modified_files, get_diff
 from llm_review import generate_review
 
 
-def read_file(path):
-    with open(path, "r") as file:
-        return file.read()
+LANGUAGE_MAP = {
+    ".py": "python",
+    ".sql": "sql",
+    ".tf": "terraform",
+    ".java": "java",
+    ".scala": "scala",
+    ".js": "javascript",
+    ".sh": "shell",
+    ".yaml": "yaml",
+    ".yml": "yaml",
+    ".json": "json",
+}
 
-def ast_to_string(node):
 
-    if node is None:
-        return ""
+def detect_language(file_path):
+    for ext, lang in LANGUAGE_MAP.items():
+        if file_path.endswith(ext):
+            return lang
 
-    if isinstance(node, ast.Constant):
-        return str(node.value)
+    # Not in the map -- still process the file. Fall back to the raw
+    # extension as a hint rather than throwing the information away.
+    _, ext = os.path.splitext(file_path)
+    return ext.lstrip(".") if ext else "unknown"
 
-    if isinstance(node, ast.Name):
-        return node.id
 
-    if isinstance(node, ast.Attribute):
-        return (
-            ast_to_string(node.value)
-            + "."
-            + node.attr
-        )
+def build_change_object(file_path):
+    """
+    Builds a structured JSON object for a single changed file:
+    file name, language, and git's actual unified diff (changed lines
+    + surrounding context only -- not the full file, so this stays
+    cheap even on large files with small changes).
+    """
 
-    if isinstance(node, ast.Call):
-
-        args = [
-            ast_to_string(arg)
-            for arg in node.args
-        ]
-
-        return (
-            ast_to_string(node.func)
-            + "("
-            + ", ".join(args)
-            + ")"
-        )
-
-    if isinstance(node, ast.Compare):
-
-        operators = {
-            ast.Gt: ">",
-            ast.GtE: ">=",
-            ast.Lt: "<",
-            ast.LtE: "<=",
-            ast.Eq: "=="
-        }
-
-        return (
-            ast_to_string(node.left)
-            + " "
-            + operators.get(
-                type(node.ops[0]),
-                "?"
-            )
-            + " "
-            + ast_to_string(node.comparators[0])
-        )
-
-    return str(node)
-
-def extract_operations(code):
-
-    tree = ast.parse(code)
-
-    operations = []
-
-    for node in ast.walk(tree):
-
-        if isinstance(node, ast.Call):
-
-            if isinstance(node.func, ast.Attribute):
-
-                method_name = ast_to_string(node.func)
-
-                operations.append(
-                    {
-                        "method": method_name,
-                        "arguments": (
-                            [
-                                ast_to_string(arg)
-                                for arg in node.args
-                            ]
-                            +
-                            [
-                                f"{keyword.arg}={ast_to_string(keyword.value)}"
-                                for keyword in node.keywords
-                            ]
-                        )
-                    }
-                )
-
-    return operations
-
-def compare(old_ops, new_ops):
-
-    changes = []
-
-    if old_ops != new_ops:
-
-        changes.append(
-            {
-                "old_operations": old_ops,
-                "new_operations": new_ops
-            }
-        )
-
-    return changes
-
-def generate_report(old_file,new_file):
-
-    old_code = read_file(old_file)
-    new_code = read_file(new_file)
-
-    report = generate_report(old_code, new_code)
-
-    old_ops = extract_operations(old_code)
-    new_ops = extract_operations(new_code)
-
-    #print("OLD:")
-    #print(old_ops)
-    #print("NEW:")
-    #print(new_ops)
+    diff_text = get_diff(file_path)
 
     return {
-        "changes": compare(
-            old_ops,
-            new_ops
-        )
+        "file": file_path,
+        "language": detect_language(file_path),
+        "diff": diff_text,
     }
+
+
+def generate_report():
+    """
+    Builds structured change objects for every modified file
+    in the current git working directory.
+    """
+
+    modified_files = get_modified_files()
+
+    changes = [
+        build_change_object(file_path)
+        for file_path in modified_files
+    ]
+
+    return {"changes": changes}
 
 
 if __name__ == "__main__":
 
-    old_file = r"C:\Users\vishnup\Desktop\Vishnu\Code\Code Checker\Test9\old_version.py"
-    new_file = r"C:\Users\vishnup\Desktop\Vishnu\Code\Code Checker\Test9\new_version.py"
+    report = generate_report()
 
-    report = generate_report(
-        old_file,
-        new_file
-    )
+    if not report["changes"]:
+        print("No modified files detected.")
+    else:
+        print(json.dumps(report, indent=2))
 
-    '''print(
-    json.dumps(
-        report,
-        indent=4
-    )
-)'''
+        review = generate_review(report)
 
-    review = generate_review(report)
-
-    print("\n\nAI REVIEW")
-    print("----------------")
-    print(review)
+        print("\n\nAI REVIEW")
+        print("----------------")
+        print(review)
