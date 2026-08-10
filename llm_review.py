@@ -18,6 +18,16 @@ the relevant dimension yourself from the diff (performance, Spark shuffle,
 memory, Glue cost, data correctness, security, etc.) -- do not apply a
 fixed checklist to every change.
 
+When assigning Risk, use this calibration:
+- High: the change can cause irreversible harm (data loss, security
+  exposure, financial/reporting corruption) on its own, the very next
+  time the code runs -- with no dependency on a rare or unusual trigger.
+- Medium: the change introduces a real risk, but it is conditional on
+  something outside this diff (e.g. a rerun, a retry, a specific
+  upstream state) rather than happening automatically on next execution.
+- Low: the change is a genuine improvement, or a stylistic/performance
+  tradeoff with no meaningful risk of harm.
+
 Return per file, as concise bullet points:
 File:
 Change:
