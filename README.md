@@ -9,9 +9,9 @@ Automated pull request review that reasons about *what a diff actually does*, no
 
 Every PR gets a risk-tiered, AI-generated review posted automatically as a comment, stored as a durable audit record, and escalated by email when something genuinely dangerous is found — with no manual step required.
 
-![Pipeline flow](docs/images/pipeline_flow.gif)
+![Pipeline flow](images/pipeline_flow.gif)
 
-![Architecture](docs/images/architecture.png)
+![Architecture](images/architecture.png)
 
 ## Why
 
@@ -54,7 +54,7 @@ Diff-only input is deliberate: it keeps cost, latency, and noise low, and mirror
 
 ## Risk calibration
 
-![Risk tiers and alerting](docs/images/risk_tiers.png)
+![Risk tiers and alerting](images/risk_tiers.png)
 
 | Risk | Meaning | Triggers email |
 |---|---|---|
@@ -89,7 +89,7 @@ Not AWS: the **GitHub API** fetches diffs and posts comments; the **OpenAI API**
 
 ## Setup
 
-![Setup flow](docs/images/setup_flow.png)
+![Setup flow](images/setup_flow.png)
 
 ### 1. AWS resources
 
@@ -159,7 +159,3 @@ Result: 8/8 directionally correct in initial testing (5 reconstructed from real 
 - Roll out to additional repositories (same webhook + Lambda, repeated per repo)
 - Cost estimation — tie flagged changes to an estimated cloud cost delta
 - Multi-language support beyond Python (Java, Scala, SQL, Terraform)
-
-## License
-
-Add a license of your choice before making broader use of this repository.
