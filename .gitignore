@@ -1,0 +1,4 @@
+__pycache__/ 
+*.pyc 
+lambda_package/ 
+deployment.zip 
