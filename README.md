@@ -158,4 +158,3 @@ Result: 8/8 directionally correct in initial testing (5 reconstructed from real 
 - Trend dashboard built on the existing S3 report history
 - Roll out to additional repositories (same webhook + Lambda, repeated per repo)
 - Cost estimation — tie flagged changes to an estimated cloud cost delta
-- Multi-language support beyond Python (Java, Scala, SQL, Terraform)
